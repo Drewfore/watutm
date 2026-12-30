@@ -110,8 +110,85 @@ assertEqual(oceanDatum.country, 'International Waters', 'Offshore fallback');
 
 // 8. Validation errors
 assertThrows(() => UTM.latLonToUtm(95, 0), 'Lat > 90 throws');
+assertThrows(() => UTM.latLonToUtm(-91, 0), 'Lat < -90 throws');
 assertThrows(() => UTM.latLonToUtm(NaN, 0), 'NaN lat throws');
+assertThrows(() => UTM.latLonToUtm(0, Infinity), 'Infinity lon throws');
+assertThrows(() => UTM.latLonToUtm('0', 0), 'String lat throws');
+assertThrows(() => UTM.getLatitudeBand(NaN), 'getLatitudeBand(NaN) throws');
+assertThrows(() => UTM.getLatitudeBand(null), 'getLatitudeBand(null) throws');
+assertThrows(() => UTM.getLatitudeBand(Infinity), 'getLatitudeBand(Infinity) throws');
+assertThrows(() => UTM.getUtmZoneNumber(NaN, 0), 'getUtmZoneNumber(NaN, 0) throws');
+assertThrows(() => UTM.getUtmZoneNumber(91, 0), 'getUtmZoneNumber(91, 0) throws');
+assertThrows(() => UTM.normalizeLon(NaN), 'normalizeLon(NaN) throws');
+assertThrows(() => UTM.normalizeLon(Infinity), 'normalizeLon(Infinity) throws');
 assertThrows(() => UTM.webMercatorToLatLon(30000000, 0), 'Out-of-bounds Mercator X throws');
+assertThrows(() => UTM.latLonToWebMercator(91, 0), 'Out-of-bounds latLonToWebMercator throws');
+assertThrows(() => UTM.getUtmZoneBounds(0, 'N'), 'Zone 0 bounds throws');
+assertThrows(() => UTM.getUtmZoneBounds(61, 'N'), 'Zone 61 bounds throws');
+assertThrows(() => UTM.getUtmZoneBounds(1.5, 'N'), 'Non-integer zone bounds throws');
+assertThrows(() => UTM.getUtmZoneBounds(56, 'X'), 'Invalid hemisphere bounds throws');
+assertThrows(() => UTM.getUtmZoneBounds(56, 'S', 'I'), 'Invalid band I throws');
+assertThrows(() => UTM.getNationalDatumInfo('au', 'Australia', 0, 'S'), 'Invalid zone in datum throws');
+assertThrows(() => UTM.getNationalDatumInfo('au', 'Australia', 55, 'Z'), 'Invalid hemisphere in datum throws');
+
+// 9. Boundary & additional country datum coverage
+assertEqual(UTM.getLatitudeBand(-80), 'C', 'Southmost band C');
+assertEqual(UTM.getLatitudeBand(84), 'X', 'Northmost band X');
+assertEqual(UTM.getLatitudeBand(-80.01), null, 'South polar band is null');
+assertEqual(UTM.getLatitudeBand(84.01), null, 'North polar band is null');
+assertEqual(UTM.normalizeLon(540), 180, 'normalizeLon(540) === 180');
+assertEqual(UTM.normalizeLon(-180), -180, 'normalizeLon(-180) === -180');
+
+const gbDatum = UTM.getNationalDatumInfo('GB', 'United Kingdom', 30, 'N');
+assertEqual(gbDatum.datum, 'ETRS89 (EPSG:4258)', 'UK ETRS89 datum');
+assertEqual(gbDatum.projection, 'ETRS89 / UTM zone 30N (EPSG:25830) · OSGB36 / BNG (EPSG:27700)', 'UK projection');
+
+const nzDatum = UTM.getNationalDatumInfo('nz', 'New Zealand', 60, 'S');
+assertEqual(nzDatum.datum, 'NZGD2000 (EPSG:4167)', 'NZ datum');
+
+const badCodeDatum = UTM.getNationalDatumInfo({ evil: true }, 12345, 10, 'N');
+assertEqual(badCodeDatum.country, 'International Waters', 'Non-string countryCode falls back safely');
+
+// 10. Tamper-proofing checks
+assertEqual(Object.isFrozen(UTM), true, 'UTM API object is frozen');
+const utmDesc = Object.getOwnPropertyDescriptor(globalThis, 'UTM');
+assertEqual(utmDesc.writable, false, 'globalThis.UTM is non-writable');
+assertEqual(utmDesc.configurable, false, 'globalThis.UTM is non-configurable');
+
+const origLatLonToUtm = UTM.latLonToUtm;
+try {
+  UTM.latLonToUtm = () => 'tampered';
+} catch (_e) {
+  // strict mode may throw
+}
+assertEqual(UTM.latLonToUtm, origLatLonToUtm, 'UTM.latLonToUtm cannot be overwritten');
+
+try {
+  globalThis.UTM = { hacked: true };
+} catch (_e) {
+  // strict mode may throw
+}
+assertEqual(UTM.latLonToUtm, origLatLonToUtm, 'globalThis.UTM cannot be reassigned');
+
+assertEqual(Object.isFrozen(sydney), true, 'latLonToUtm result is frozen');
+assertEqual(Object.isFrozen(bounds56H), true, 'getUtmZoneBounds result is frozen');
+assertEqual(Object.isFrozen(bounds56H.zoneBox), true, 'zoneBox array is frozen');
+assertEqual(Object.isFrozen(bounds56H.zoneBox[0]), true, 'zoneBox coordinate tuple is frozen');
+assertEqual(Object.isFrozen(auDatum), true, 'getNationalDatumInfo result is frozen');
+
+// Verify monkey-patching built-ins after load does not affect UTM
+const origSin = Math.sin;
+const origIsFinite = Number.isFinite;
+try {
+  Math.sin = () => 999999;
+  Number.isFinite = () => false;
+  const sydneyAfterTamper = UTM.latLonToUtm(-33.8688, 151.2093);
+  assertEqual(sydneyAfterTamper.label, '56H', 'UTM unaffected by Math.sin / Number.isFinite tampering');
+  assertApprox(sydneyAfterTamper.easting, 334370, 50, 'Sydney easting unaffected by Math.sin tampering');
+} finally {
+  Math.sin = origSin;
+  Number.isFinite = origIsFinite;
+}
 
 print(`Tests finished: ${passed} passed, ${failed} failed.`);
 if (failed > 0) {
