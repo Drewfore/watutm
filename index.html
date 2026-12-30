@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wat the UTM?</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤔</text></svg>"
+  />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600&family=Roboto:wght@400;500;700&display=swap"
+  />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="map" aria-label="Interactive world map"></div>
+
+  <aside class="panel" aria-label="UTM Zone Finder Controls">
+    <header class="panel-header">
+      <h1>Wat the UTM?</h1>
+      <p class="subtitle">Click anywhere on the map or search below</p>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="Lookup mode">
+      <button
+        type="button"
+        class="tab active"
+        role="tab"
+        aria-selected="true"
+        data-mode="place"
+      >
+        <span class="tab-check" aria-hidden="true">✓</span>
+        <span>Place</span>
+      </button>
+      <button
+        type="button"
+        class="tab"
+        role="tab"
+        aria-selected="false"
+        data-mode="latlon"
+      >
+        <span class="tab-check" aria-hidden="true">✓</span>
+        <span>Lat / Lon</span>
+      </button>
+    </div>
+
+    <form id="lookup-form" class="lookup-form" novalidate>
+      <!-- Place Name Mode -->
+      <div id="mode-place" class="mode-fields">
+        <label for="place-input">Place name or address</label>
+        <div class="input-row">
+          <input
+            id="place-input"
+            type="text"
+            placeholder="e.g. Sydney Opera House, Tokyo, Oslo"
+            autocomplete="off"
+          />
+          <button type="submit" id="place-submit" class="btn-primary">Find</button>
+        </div>
+        <ul id="place-results" class="place-results hidden" aria-label="Search results"></ul>
+      </div>
+
+      <!-- Lat/Lon (WGS84) Mode -->
+      <div id="mode-latlon" class="mode-fields hidden">
+        <div class="coord-grid">
+          <div class="field">
+            <label for="lat-input">Latitude (WGS84)</label>
+            <input
+              id="lat-input"
+              type="text"
+              inputmode="decimal"
+              placeholder="-33.8688"
+            />
+          </div>
+          <div class="field">
+            <label for="lon-input">Longitude (WGS84)</label>
+            <input
+              id="lon-input"
+              type="text"
+              inputmode="decimal"
+              placeholder="151.2093"
+            />
+          </div>
+        </div>
+        <button type="submit" class="btn-primary full-width">Go to Lat / Lon</button>
+      </div>
+
+      <p id="error-msg" class="error-msg hidden" role="alert"></p>
+    </form>
+
+    <section id="result-card" class="result-card hidden" aria-live="polite">
+      <div class="result-hero">
+        <div>
+          <span class="result-eyebrow">UTM Zone</span>
+          <div id="res-zone-label" class="result-zone">—</div>
+        </div>
+        <div class="result-epsg-wrap">
+          <span class="result-eyebrow">EPSG</span>
+          <div id="res-epsg" class="result-epsg">—</div>
+        </div>
+      </div>
+
+      <p id="res-place-name" class="res-place-name hidden"></p>
+
+      <dl class="result-details">
+        <div>
+          <dt>Zone Portion (Grid)</dt>
+          <dd id="res-hemisphere">—</dd>
+        </div>
+        <div>
+          <dt>Central Meridian</dt>
+          <dd id="res-meridian">—</dd>
+        </div>
+        <div>
+          <dt>Easting / Northing</dt>
+          <dd id="res-utm-coords">—</dd>
+        </div>
+        <div>
+          <dt>WGS84 (EPSG:4326)</dt>
+          <dd id="res-latlon">—</dd>
+        </div>
+        <div>
+          <dt>National Datum</dt>
+          <dd id="res-national-datum">—</dd>
+        </div>
+        <div>
+          <dt>National UTM Equiv.</dt>
+          <dd id="res-national-proj">—</dd>
+        </div>
+      </dl>
+
+      <div class="result-actions">
+        <button type="button" id="clear-result" class="btn-text">Clear</button>
+      </div>
+    </section>
+  </aside>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="utm.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
